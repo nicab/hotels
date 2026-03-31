@@ -1,0 +1,39 @@
+name: Hotel Deal Scanner
+
+on:
+  schedule:
+    - cron: '0 12 * * *'
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install httpx
+
+      - name: Run scanner
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python deal_finder.py
+
+      - name: Save price history
+        run: |
+          git config user.name "Hotel Bot"
+          git config user.email "bot@hotel-finder.local"
+          git add -A hotel_prices.db 2>/dev/null || true
+          git add -A data/ 2>/dev/null || true
+          git diff --staged --quiet || git commit -m "📊 Price data $(date -u +%Y-%m-%d)"
+          git push
